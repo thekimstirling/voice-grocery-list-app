@@ -22,3 +22,9 @@ A phone app for speaking your grocery list. It sorts items by store section (Pro
 2. Upload everything in `dist/` to a host that serves HTTPS (for example Netlify Drop or GitHub Pages).
 3. Open the site in Chrome on Android, then choose ⋮ → **Add to Home screen** / **Install app**.
 4. Allow the microphone the first time you tap the mic.
+
+## Publishing with GitHub Pages
+`.github/workflows/pages.yml` builds the app and publishes `dist/` every time `main` changes. To switch it on:
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
+2. On a free GitHub plan, Pages needs the repository to be **public** (Settings → General → Danger Zone → Change visibility). Your list is stored on your phone, not in the code, so making the code public doesn't expose your list.
+3. Then go to **Actions → Publish to GitHub Pages → Run workflow** (or push any change). The site address is `https://thekimstirling.github.io/voice-grocery-list-app/`.
