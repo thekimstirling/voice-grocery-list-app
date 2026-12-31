@@ -1,0 +1,593 @@
+<title>Grocery List</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday
+   IDEA a grocery store's hanging aisle signs: each section is a colour-coded sign with its items under it
+   PICTURE the list itself, grouped under aisle bands, with a big mic at thumb reach
+   COLOUR white ground, deep green ink, produce green leads, tomato red for the live mic, gold for staples
+   TYPE Figtree 800 display + Figtree
+   LAYOUT one column (max 640px) centred; sticky header with progress; fixed bottom dictation bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1511);--ink:light-dark(#14261a,#e8f0ea);--muted:light-dark(#5a6a5f,#9db0a2);--line:light-dark(#e2e9e3,#26332b);--card:light-dark(#f3f7f3,#18221c);--green:light-dark(#1f7a3a,#4cc36f);--greenInk:light-dark(#ffffff,#0b1a10);--red:light-dark(#d8412a,#ff6a52);--gold:light-dark(#d99a00,#ffc93c);--barH:120px}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:10px;padding-block:14px 12px}
+.hd .t{flex:1}
+h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0}
+#sum{margin:4px 0 0;color:var(--muted);font-size:15px;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:22px;background:var(--card);font-weight:700;font-size:15px;white-space:nowrap}
+.pill svg{width:18px;height:18px;fill:var(--gold)}
+.icon{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:var(--card)}
+.icon svg{width:22px;height:22px;fill:currentColor}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--card)}
+.views button{height:42px;border-radius:11px;font-weight:700;font-size:15px;color:var(--muted);white-space:nowrap}
+.views button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.views b{display:inline-block;min-width:24px;margin-left:6px;padding:1px 7px;border-radius:10px;background:var(--line);font-size:13px}
+.views button[aria-pressed=true] b{background:var(--green);color:var(--greenInk)}
+.carried{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--gold) 22%,var(--bg));white-space:nowrap}
+.sec.later .sign{border-left-style:dashed}
+.later .name{color:var(--muted)}
+.backbtn{height:36px;padding:0 12px;border-radius:18px;border:1.5px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap;flex:none}
+.alldone{text-align:center;padding:40px 8px 8px}
+.alldone h2{font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
+.alldone p{color:var(--muted);margin:0 auto;max-width:36ch}
+.wide{width:100%;margin-bottom:10px}
+.prog{height:5px;background:var(--line)}
+.prog i{display:block;height:100%;background:var(--green);width:0;transition:width .3s}
+main{padding-bottom:calc(var(--barH) + 24px)}
+.sec{margin-top:18px}
+.sign{display:flex;align-items:center;gap:10px;margin:0 0 4px;padding:9px 12px;border-radius:10px;border-left:6px solid var(--c);background:color-mix(in srgb,var(--c) 15%,var(--bg));font-size:15px;font-weight:800;letter-spacing:.01em}
+.sign span{flex:1}
+.sign b{font-weight:700;color:var(--muted);font-size:14px}
+ul{list-style:none;margin:0;padding:0}
+.item{display:flex;align-items:center;gap:4px;min-height:54px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.tick{width:48px;height:48px;display:grid;place-items:center;flex:none}
+.tick input{appearance:none;-webkit-appearance:none;margin:0;width:28px;height:28px;border-radius:50%;border:2.5px solid var(--c);display:grid;place-items:center;cursor:pointer;transition:background .15s}
+.tick input:checked{background:var(--c)}
+.tick input:checked::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.tick input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.name{flex:1;text-align:left;padding:10px 4px;font-size:17px;font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;overflow-wrap:anywhere}
+.qty{font-size:13px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--card);color:var(--muted);white-space:nowrap}
+.hint{flex-basis:100%;font-size:13px;font-weight:600;color:var(--red)}
+.done .name{color:var(--muted);text-decoration:line-through;text-decoration-thickness:2px;font-weight:500}
+.star{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.star svg{width:22px;height:22px;fill:none;stroke:var(--muted);stroke-width:1.8}
+.star.on svg{fill:var(--gold);stroke:var(--gold)}
+.empty{text-align:center;padding:56px 8px 24px}
+.empty svg{width:120px;height:120px}
+.empty h2{font-size:24px;letter-spacing:-.01em;margin:16px 0 6px}
+.empty p{color:var(--muted);margin:0 auto;max-width:34ch}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--bg);border-top:1px solid var(--line);padding-top:10px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+form{display:flex;gap:8px;align-items:center}
+#txt{flex:1;height:54px;border-radius:27px;border:1.5px solid var(--line);background:var(--card);padding:0 18px;font-size:16px;outline:none}
+#txt:focus{border-color:var(--green)}
+.add{width:46px;height:46px;border-radius:23px;background:var(--card);font-size:26px;font-weight:600;flex:none}
+.mic{width:64px;height:64px;border-radius:32px;background:var(--green);color:var(--greenInk);display:grid;place-items:center;flex:none;box-shadow:0 2px 8px color-mix(in srgb,var(--green) 35%,transparent)}
+.mic svg{width:28px;height:28px;fill:currentColor}
+.mic.live{background:var(--red);color:#fff}
+@media (prefers-reduced-motion:no-preference){.mic.live{animation:pulse 1.2s ease-in-out infinite}}
+@keyframes pulse{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--red) 22%,transparent)}}
+#tray{margin-bottom:10px;padding:12px;border-radius:16px;background:var(--card)}
+#tray .lbl{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 8px}
+#tray .heard{font-size:17px;font-weight:600;margin:0}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px 2px}
+.chip{display:inline-flex;align-items:center;gap:2px;padding:6px 4px 6px 12px;border-radius:18px;background:var(--bg);border:1.5px solid var(--line);font-weight:600}
+.chip button{width:28px;height:28px;border-radius:14px;color:var(--muted);font-size:18px;line-height:1}
+.join{width:32px;height:32px;border-radius:16px;color:var(--green);font-weight:800;font-size:18px}
+.trayBtns{display:flex;gap:8px;margin-top:10px}
+.btn{height:48px;padding:0 18px;border-radius:24px;font-weight:700;font-size:16px;background:var(--bg);border:1.5px solid var(--line)}
+.btn.primary{background:var(--green);color:var(--greenInk);border-color:var(--green);flex:1}
+.btn.danger{color:var(--red)}
+.btn:disabled{opacity:.45}
+#sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.panel{background:var(--bg);width:100%;max-width:640px;max-height:88svh;overflow-y:auto;border-radius:22px 22px 0 0;padding:8px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.panel h2{font-size:26px;line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
+.panel .sub{color:var(--muted);margin:0 0 14px}
+.field{width:100%;height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-size:17px;margin-bottom:14px}
+.field:focus{outline:none;border-color:var(--green)}
+.secgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.secbtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:12px;border:1.5px solid var(--line);text-align:left;font-size:15px;font-weight:600}
+.secbtn i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.secbtn[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 15%,var(--bg))}
+.row{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--line)}
+.row .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.row .nm{flex:1;font-weight:600;font-size:17px}
+.row .nm small{display:block;font-size:13px;color:var(--muted);font-weight:500}
+.need{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);font-weight:700;white-space:nowrap}
+.need[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--greenInk)}
+.onlist{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+.unstar{width:40px;height:40px;border-radius:20px;color:var(--muted);font-size:20px}
+.menu button.mi{display:flex;width:100%;align-items:center;gap:12px;min-height:58px;border-bottom:1px solid var(--line);text-align:left}
+.mi span{flex:1;font-weight:700;font-size:17px}
+.mi small{display:block;font-weight:500;font-size:14px;color:var(--muted)}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--green)}
+.sw.on::after{left:21px}
+.togrow{display:flex;align-items:center;gap:12px;min-height:56px;margin-bottom:14px;width:100%;text-align:left}
+.togrow span{flex:1;font-weight:700}
+.togrow small{display:block;font-weight:500;color:var(--muted);font-size:14px}
+.actions{display:flex;gap:8px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--barH) + 12px);z-index:50;width:min(92vw,560px);background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;font-weight:600;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#toast span{flex:1}
+#toast button{font-weight:800;color:var(--bg);text-decoration:underline;padding:6px}
+.tips{color:var(--muted);font-size:15px;margin:14px 0 0;padding-left:18px}
+.tips li{margin-bottom:6px}
+</style>
+
+<header class="top">
+  <div class="wrap hd">
+    <div class="t"><h1>Groceries</h1><p id="sum">Your list is empty</p></div>
+    <button class="pill" id="staplesBtn" aria-label="Weekly staples"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>Staples</button>
+    <button class="icon" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
+  </div>
+  <div class="wrap"><div class="views" role="group" aria-label="Show"><button id="vAll" aria-pressed="true">Whole list<b id="nAll">0</b></button><button id="vLeft" aria-pressed="false">Left to get<b id="nLeft">0</b></button></div></div>
+  <div class="prog"><i id="progBar"></i></div>
+</header>
+
+<main class="wrap" id="list"></main>
+
+<div class="bar" id="bar">
+  <div class="wrap">
+    <div id="tray" hidden></div>
+    <form id="form" autocomplete="off">
+      <input id="txt" type="text" placeholder="Add items: milk, 2 lbs chicken" enterkeyhint="done" aria-label="Add items">
+      <button type="submit" class="add" aria-label="Add typed items">+</button>
+      <button type="button" class="mic" id="mic" aria-label="Speak your list"><svg viewBox="0 0 24 24"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-3.1a6 6 0 0 0 5-5.9z"/></svg></button>
+    </form>
+  </div>
+</div>
+
+<div id="sheet" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden><span id="toastMsg"></span><button id="toastBtn" hidden>Undo</button></div>
+<input type="file" id="restoreFile" accept="application/json,.json" hidden>
+
+<script>
+{
+/* ---------- Sections, in store-walking order ---------- */
+const SECTIONS = [
+  ["produce","Produce","#3f9b3a"],["bakery","Bakery","#c4862a"],["deli","Deli","#d0644a"],
+  ["meat","Meat & Seafood","#b8323a"],["dairy","Dairy & Eggs","#3b7dc4"],["frozen","Frozen","#1fa2c4"],
+  ["pantry","Pantry & Canned","#8a6a3b"],["breakfast","Cereal, Coffee & Tea","#a0522d"],["baking","Baking & Spices","#c9a227"],
+  ["snacks","Snacks & Candy","#e0742c"],["drinks","Drinks","#7b5cc4"],["household","Household & Cleaning","#4d7f8f"],
+  ["personal","Health & Personal Care","#c4508a"],["baby","Baby","#e48fb0"],["pet","Pet","#8d7b5d"],["other","Other (tap to sort)","#8a8f8b"]
+];
+const SEC = Object.fromEntries(SECTIONS.map(([id,label,color],i)=>[id,{id,label,color,i}]));
+
+/* ---------- Built-in item dictionary (singular or plural both work) ---------- */
+const DICT = {
+produce:"apple|banana|orange|lemon|lime|grape|strawberry|blueberry|raspberry|blackberry|berry|cherry|peach|pear|plum|nectarine|mango|pineapple|watermelon|cantaloupe|honeydew|melon|kiwi|avocado|tomato|cherry tomato|grape tomato|potato|sweet potato|yam|onion|red onion|yellow onion|green onion|scallion|shallot|garlic|ginger|carrot|baby carrot|celery|cucumber|zucchini|squash|butternut squash|spaghetti squash|acorn squash|pumpkin|pepper|bell pepper|red pepper|green pepper|yellow pepper|jalapeno|lettuce|romaine|iceberg lettuce|spinach|baby spinach|kale|arugula|spring mix|salad mix|salad kit|salad|cabbage|broccoli|cauliflower|asparagus|green bean|pea|snap pea|snow pea|corn|corn on the cob|mushroom|eggplant|beet|radish|turnip|parsnip|leek|brussels sprout|bok choy|cilantro|parsley|basil|mint|dill|rosemary|thyme|herb|bean sprout|coleslaw mix|grapefruit|clementine|mandarin|cutie|pomegranate|fig|papaya|coconut|rhubarb|artichoke|fennel|okra|tofu|fruit|vegetable|veggie|fruit tray|veggie tray|potato bag",
+bakery:"bread|loaf|baguette|bagel|bun|hamburger bun|hot dog bun|burger bun|roll|dinner roll|kaiser|croissant|muffin|english muffin|tortilla|wrap|pita|naan|sourdough|sourdough bread|white bread|whole wheat bread|rye bread|cake|birthday cake|cupcake|pie|pies|apple pie|pumpkin pie|donut|doughnut|danish|cinnamon roll|flatbread|ciabatta|garlic bread|banana bread|brioche|pastry|scone",
+deli:"deli meat|sliced turkey|sliced ham|salami|pepperoni|prosciutto|lunch meat|cold cut|rotisserie chicken|hummus|deli cheese|potato salad|pasta salad|macaroni salad|sushi|pastrami|roast beef|bologna|chicken salad|egg salad|guacamole",
+meat:"chicken|chicken breast|chicken thigh|chicken wing|chicken leg|chicken drumstick|drumstick|whole chicken|ground chicken|chicken tender|beef|ground beef|lean ground beef|steak|roast|pot roast|rib|pork rib|pork|pork chop|pork loin|pork tenderloin|bacon|sausage|italian sausage|breakfast sausage|ham|hot dog|wiener|ground turkey|turkey|turkey breast|lamb|veal|fish|salmon|tuna steak|cod|tilapia|halibut|haddock|trout|shrimp|prawn|scallop|crab|lobster|mussel|clam|seafood|meatball|brisket|chorizo|bratwurst|ground pork|stew meat|tenderloin|sirloin|ribeye|burger|burger patty|hamburger|hamburger meat",
+dairy:"milk|whole milk|skim milk|2% milk|1% milk|almond milk|oat milk|soy milk|chocolate milk|lactose free milk|egg|butter|margarine|cheese|cheddar|cheddar cheese|mozzarella|parmesan|swiss cheese|string cheese|cheese string|shredded cheese|sliced cheese|cheese slice|cream cheese|cottage cheese|feta|goat cheese|brie|havarti|yogurt|greek yogurt|yogurt tube|sour cream|heavy cream|whipping cream|whipped cream|half and half|coffee creamer|creamer|cream|kefir|ricotta|buttermilk|orange juice|oj|pudding|biscuit dough|cookie dough|pizza dough|crescent roll|egg white",
+frozen:"ice cream|ice cream sandwich|popsicle|ice|bag of ice|frozen pizza|pizza|frozen vegetable|frozen fruit|waffle|frozen waffle|eggo|tater tot|french fry|fry|hash brown|chicken nugget|nugget|fish stick|frozen dinner|tv dinner|burrito|perogy|perogie|pierogi|ice pop|sorbet|gelato|frozen yogurt|edamame|pot pie|egg roll|spring roll|dumpling|potsticker|cool whip|whipped topping|freezie",
+pantry:"pasta|spaghetti|penne|macaroni|mac and cheese|kraft dinner|noodle|egg noodle|ramen|lasagna noodle|rice|brown rice|jasmine rice|basmati rice|quinoa|couscous|bean|black bean|kidney bean|baked bean|refried bean|chickpea|lentil|diced tomato|crushed tomato|canned tomato|tomato sauce|tomato paste|pasta sauce|spaghetti sauce|marinara|alfredo sauce|salsa|soup|tomato soup|chicken noodle soup|cream of mushroom|cream of mushroom soup|broth|chicken broth|beef broth|vegetable broth|bone broth|stock|chicken stock|tuna|canned tuna|canned salmon|canned corn|peanut butter|almond butter|jam|strawberry jam|jelly|grape jelly|honey|maple syrup|syrup|nutella|ketchup|mustard|dijon|mayo|mayonnaise|relish|bbq sauce|barbecue sauce|hot sauce|sriracha|soy sauce|teriyaki|teriyaki sauce|worcestershire|salad dressing|dressing|ranch|italian dressing|vinegar|apple cider vinegar|balsamic|olive oil|vegetable oil|canola oil|avocado oil|cooking spray|oil|coconut milk|olive|pickle|taco shell|taco seasoning|taco kit|stuffing|gravy|instant potato|bread crumb|panko|crouton|applesauce|canned fruit|fruit cup|sauerkraut|curry paste|lemon juice|lime juice|pesto|enchilada sauce|stir fry sauce",
+breakfast:"cereal|cheerio|oatmeal|instant oatmeal|oat|rolled oat|granola|pancake mix|waffle mix|pop tart|breakfast bar|coffee|ground coffee|coffee bean|instant coffee|k cup|coffee pod|tea|green tea|herbal tea|tea bag|hot chocolate|cream of wheat|grits",
+baking:"flour|all purpose flour|almond flour|sugar|brown sugar|powdered sugar|icing sugar|baking soda|baking powder|yeast|vanilla|vanilla extract|chocolate chip|cocoa|cocoa powder|cornstarch|salt|black pepper|peppercorn|spice|cinnamon|paprika|cumin|chili powder|garlic powder|onion powder|oregano|italian seasoning|seasoning|nutmeg|bay leaf|bay leaves|curry powder|sprinkle|frosting|icing|cake mix|brownie mix|muffin mix|food coloring|shortening|condensed milk|evaporated milk|marshmallow|pie crust|coconut flake|chia seed|flax seed",
+snacks:"chip|potato chip|tortilla chip|chips and salsa|pretzel|cracker|goldfish|popcorn|cookie|oreo|candy|chocolate|chocolate bar|dark chocolate|gum|nut|mixed nut|almond|peanut|cashew|walnut|pecan|pistachio|trail mix|granola bar|protein bar|fruit snack|rice cake|beef jerky|jerky|dried fruit|raisin|seaweed snack|cheese puff|dip|chip dip|pudding cup|licorice|gummy bear|snack",
+drinks:"water|sparkling water|bottled water|case of water|soda|pop|coke|diet coke|pepsi|sprite|ginger ale|root beer|juice|apple juice|cranberry juice|grape juice|juice box|lemonade|iced tea|sports drink|gatorade|powerade|energy drink|kombucha|beer|wine|seltzer|club soda|tonic|tonic water|coconut water|drink mix|smoothie|protein shake",
+household:"paper towel|toilet paper|tissue|kleenex|napkin|dish soap|dishwasher detergent|dishwasher pod|dishwasher tab|laundry detergent|laundry pod|detergent|fabric softener|dryer sheet|bleach|cleaner|all purpose cleaner|windex|glass cleaner|sponge|scrub brush|trash bag|garbage bag|bin liner|ziploc|ziploc bag|zip lock bag|sandwich bag|freezer bag|plastic wrap|cling wrap|saran wrap|aluminum foil|tin foil|foil|parchment paper|wax paper|light bulb|battery|candle|air freshener|swiffer|disinfecting wipe|lysol|clorox|paper plate|plastic cup|paper cup|plastic cutlery|straw|match|lighter|charcoal|propane|rubber glove|toothpick",
+personal:"shampoo|conditioner|body wash|soap|hand soap|bar soap|toothpaste|toothbrush|floss|mouthwash|deodorant|razor|shaving cream|lotion|sunscreen|cotton ball|q tip|cotton swab|band aid|bandage|vitamin|multivitamin|tylenol|advil|ibuprofen|acetaminophen|allergy medicine|medicine|cough syrup|cough drop|tampon|pad|panty liner|makeup|hair spray|hairspray|hair gel|lip balm|chapstick|contact solution|nail polish remover|dry shampoo|face wash|hand sanitizer",
+baby:"diaper|wipe|baby wipe|baby food|formula|baby formula|pacifier|baby shampoo|pull up|baby lotion|teething",
+pet:"dog food|cat food|pet food|cat litter|litter|kitty litter|dog treat|cat treat|treat|bird seed|fish food|poop bag|rawhide|chew toy|puppy pad"
+};
+
+/* ---------- Words that are amounts, not items ---------- */
+const QTY_WORDS = "a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozen|half|couple|few|pair|lb|lbs|pound|pounds|oz|ounce|ounces|kg|kgs|kilo|kilos|g|gram|grams|liter|liters|litre|litres|l|ml|gallon|gallons|quart|quarts|pint|pints|bag|bags|box|boxes|can|cans|jar|jars|bottle|bottles|pack|packs|package|packages|pkg|carton|cartons|bunch|bunches|loaf|loaves|head|heads|container|containers|tub|tubs|case|cases|piece|pieces|of|big|small|large|medium|extra|x".split("|");
+const FILLER = "um|umm|uh|uhh|erm|hmm|i|we|need|needs|get|buy|add|please|some|ok|okay|want|gonna|the|my|to|list|grocery|groceries|also".split("|");
+
+const canon = raw => {
+  let w = String(raw).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9%]/g,"");
+  if (w.length > 3) {
+    if (/(ch|sh|x|ss)es$/.test(w)) w = w.slice(0,-2);
+    else if (/oes$/.test(w)) w = w.slice(0,-2);
+    else if (/ies$/.test(w)) w = w.slice(0,-3) + "y";
+    else if (/[^su]s$/.test(w)) w = w.slice(0,-1);
+  }
+  if (w.length > 3 && /(y|ie)$/.test(w)) w = w.replace(/(y|ie)$/,"i");
+  return w;
+};
+const QTY = new Set(QTY_WORDS.map(canon));
+const FILL = new Set(FILLER.map(canon));
+const isNum = c => /^\d+([.\/]\d+)?$/.test(c) || /^\d+(lb|lbs|kg|g|oz|l|ml)$/.test(c);
+const isQty = c => QTY.has(c) || isNum(c);
+
+const PHRASES = new Map();
+const AND_PHRASES = [];
+let MAXLEN = 1;
+for (const [sec, list] of Object.entries(DICT)) for (const p of list.split("|")) {
+  const key = p.split(" ").map(canon).join(" ");
+  if (!PHRASES.has(key)) PHRASES.set(key, sec);
+  MAXLEN = Math.max(MAXLEN, p.split(" ").length);
+  if (p.includes(" and ")) AND_PHRASES.push(p);
+}
+
+/* ---------- State ---------- */
+const KEY = "voiceGroceryList.v1";
+const DAY = 864e5;
+let state = {items:[], staples:[], learned:{}, listStartedAt:Date.now(), lastCheckinAt:0, wake:false, view:"all"};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+const load = () => {
+  try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && Array.isArray(s.items)) { state = Object.assign(state, s); return true; } } catch (e) {}
+  return false;
+};
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+
+/* ---------- Parsing ---------- */
+const lookup = key => state.learned[key] || PHRASES.get(key);
+const matchAt = (cs, i) => {
+  for (let L = Math.min(MAXLEN + 2, cs.length - i); L >= 1; L--) {
+    if (lookup(cs.slice(i, i + L).join(" "))) return L;
+  }
+  return 0;
+};
+const chunksOf = text => {
+  let t = " " + String(text).toLowerCase() + " ";
+  for (const p of AND_PHRASES) t = t.split(p).join(p.replace(/ /g, "_"));
+  return t.split(/\s*(?:[,;.\n]+|&|\band\b|\bthen\b|\bplus\b|\bcomma\b|\balso\b)\s*/)
+    .map(c => c.replace(/_/g, " ").split(/[\s]+/).filter(w => w && !FILL.has(canon(w))))
+    .filter(ws => ws.length);
+};
+const smartSplit = words => {
+  const cs = words.map(canon), out = []; let buf = [];
+  const bufHasWord = () => buf.some(w => !isQty(canon(w)));
+  for (let i = 0; i < words.length;) {
+    const L = matchAt(cs, i);
+    if (L) { out.push([...buf, ...words.slice(i, i + L)].join(" ")); buf = []; i += L; continue; }
+    if (isQty(cs[i]) && bufHasWord()) { out.push(buf.join(" ")); buf = []; }
+    buf.push(words[i]); i++;
+  }
+  if (buf.length) { if (!bufHasWord() && out.length) out[out.length - 1] += " " + buf.join(" "); else out.push(buf.join(" ")); }
+  return out;
+};
+const splitInput = text => {
+  const chunks = chunksOf(text);
+  return { plain: chunks.map(ws => ws.join(" ")), smart: chunks.flatMap(smartSplit) };
+};
+const parseItem = text => {
+  const words = String(text).trim().split(/\s+/).filter(Boolean);
+  let q = 0;
+  if (!lookup(words.map(canon).join(" "))) while (q < words.length - 1 && isQty(canon(words[q]))) q++;
+  const qty = words.slice(0, q).join(" ");
+  const name = words.slice(q).join(" ") || text;
+  const key = name.split(/\s+/).map(canon).filter(c => c && !FILL.has(c)).join(" ");
+  return { qty, name: cap(name.trim()), key };
+};
+const categorize = key => {
+  if (state.learned[key]) return state.learned[key];
+  const cs = key.split(" ");
+  if (cs.includes("frozen")) return "frozen";
+  if (cs.includes("canned")) return "pantry";
+  let best = null;
+  for (let i = 0; i < cs.length; i++) for (let L = 1; L <= cs.length - i; L++) {
+    const sec = PHRASES.get(cs.slice(i, i + L).join(" "));
+    if (sec && (!best || L > best.L || (L === best.L && i + L >= best.end))) best = { sec, L, end: i + L };
+  }
+  return best ? best.sec : "other";
+};
+
+/* ---------- Elements ---------- */
+const $ = id => document.getElementById(id);
+const listEl = $("list"), sheet = $("sheet"), panel = $("panel"), tray = $("tray"), txt = $("txt"), mic = $("mic");
+
+/* ---------- Toast with undo ---------- */
+let toastTimer, undoSnap = null;
+const toast = (msg, snap) => {
+  $("toastMsg").textContent = msg;
+  undoSnap = snap || null;
+  $("toastBtn").hidden = !snap;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; undoSnap = null; }, snap ? 6000 : 3500);
+};
+$("toastBtn").onclick = () => { if (undoSnap) { state = JSON.parse(undoSnap); save(); render(); } $("toast").hidden = true; undoSnap = null; };
+const snap = () => JSON.stringify(state);
+
+/* ---------- Items ---------- */
+const isStaple = key => state.staples.some(s => s.key === key);
+const addItems = texts => {
+  const before = snap(); let added = 0, dup = 0;
+  for (const t of texts) {
+    const p = parseItem(t); if (!p.key) continue;
+    const ex = state.items.find(it => it.key === p.key);
+    if (ex) { dup++; if (ex.checked) { ex.checked = false; ex.added = Date.now(); } ex.later = false; if (p.qty) ex.qty = p.qty; continue; }
+    state.items.push({ id: uid(), key: p.key, name: p.name, qty: p.qty, section: categorize(p.key), checked: false, added: Date.now() });
+    added++;
+  }
+  save(); render();
+  const parts = [];
+  if (added) parts.push(`Added ${added} item${added === 1 ? "" : "s"}`);
+  if (dup) parts.push(`${dup} already on your list`);
+  if (parts.length) toast(parts.join(" · "), before);
+};
+const toggleStaple = item => {
+  const i = state.staples.findIndex(s => s.key === item.key);
+  if (i >= 0) { state.staples.splice(i, 1); toast(`${item.name} is no longer a staple`); }
+  else {
+    state.staples.push({ key: item.key, name: item.name, qty: item.qty || "", section: item.section });
+    if (state.lastCheckinAt < state.listStartedAt) state.lastCheckinAt = Date.now();
+    toast(`${item.name} saved as a staple. I'll ask about it each new list.`);
+  }
+  save(); render();
+};
+
+/* ---------- Render ---------- */
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" stroke-linejoin="round"/></svg>';
+const render = () => {
+  const all = state.items, later = all.filter(i => i.later && !i.checked), items = all.filter(i => !(i.later && !i.checked));
+  const total = items.length, done = items.filter(i => i.checked).length, leftN = total - done, onlyLeft = state.view === "left";
+  $("sum").textContent = all.length ? `${leftN} to get · ${done} in the cart${later.length ? ` · ${later.length} for next trip` : ""}` : "Your list is empty";
+  $("progBar").style.width = total ? (done / total * 100) + "%" : "0";
+  $("nAll").textContent = all.length; $("nLeft").textContent = leftN;
+  $("vAll").setAttribute("aria-pressed", !onlyLeft); $("vLeft").setAttribute("aria-pressed", onlyLeft);
+  const row = it => `<li class="item${it.checked ? " done" : ""}" data-id="${esc(it.id)}">
+        <label class="tick"><input type="checkbox" ${it.checked ? "checked" : ""} aria-label="Got ${esc(it.name)}"></label>
+        <button class="name" data-act="edit">${esc(it.name)}${it.qty ? `<span class="qty">${esc(it.qty)}</span>` : ""}${it.carried && !it.checked && !it.later ? '<span class="carried">From last trip</span>' : ""}${it.section === "other" && !it.checked && !it.later ? '<span class="hint">Tap to choose its aisle</span>' : ""}</button>
+        ${it.later ? '<button class="backbtn" data-act="back">Move back</button>' : `<button class="star${isStaple(it.key) ? " on" : ""}" data-act="star" aria-pressed="${isStaple(it.key)}" aria-label="Weekly staple">${STAR}</button>`}
+      </li>`;
+  const laterHtml = later.length ? `<section class="sec later" style="--c:#8a8f8b">
+      <h2 class="sign"><span>Couldn't find: next trip</span><b>${later.length}</b></h2>
+      <ul>${later.map(row).join("")}</ul></section>` : "";
+  if (!all.length) {
+    listEl.innerHTML = `<div class="empty">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="color-mix(in srgb,var(--green) 14%,var(--bg))"/><path d="M30 44h60l-7 36H37z" fill="var(--green)"/><path d="M26 38h10l4 6" stroke="var(--green)" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="44" cy="90" r="6" fill="var(--ink)"/><circle cx="78" cy="90" r="6" fill="var(--ink)"/><circle cx="52" cy="40" r="10" fill="#e0452b"/><path d="M68 44c0-12 10-18 18-16-2 9-8 16-18 16z" fill="#3f9b3a"/><rect x="62" y="22" width="8" height="22" rx="4" fill="#c4862a"/></svg>
+      <h2>Say your list</h2>
+      <p>Tap the green mic and talk naturally: "milk, a dozen eggs, two pounds ground beef, bananas and paper towels". I'll sort it by aisle.</p></div>`;
+    return;
+  }
+  const shown = onlyLeft ? items.filter(i => !i.checked) : items;
+  if (onlyLeft && !shown.length) {
+    listEl.innerHTML = `<div class="alldone"><h2>${total ? "You got everything" : "Nothing left to get"}</h2><p>${total ? "Nice shopping. When you're home, open the ⋯ menu and tap Done shopping to start your next list." : "Add items with the mic or the box below."}</p></div>` + laterHtml;
+    return;
+  }
+  const groups = SECTIONS.map(([id]) => ({ s: SEC[id], list: shown.filter(i => (SEC[i.section] ? i.section : "other") === id) })).filter(g => g.list.length);
+  listEl.innerHTML = groups.map(({ s, list }) => {
+    list.sort((a, b) => (a.checked - b.checked) || (a.added - b.added));
+    const left = list.filter(i => !i.checked).length;
+    return `<section class="sec" style="--c:${s.color}">
+      <h2 class="sign"><span>${esc(s.label)}</span><b>${left ? left + " left" : "all done"}</b></h2>
+      <ul>${list.map(row).join("")}</ul></section>`;
+  }).join("") + laterHtml;
+};
+
+listEl.addEventListener("change", e => {
+  if (e.target.type !== "checkbox") return;
+  const it = state.items.find(i => i.id === e.target.closest(".item").dataset.id); if (!it) return;
+  it.checked = e.target.checked;
+  if (it.checked) it.later = false;
+  try { if (it.checked && navigator.vibrate) navigator.vibrate(12); } catch (err) {}
+  save();
+  if (state.view === "left" && it.checked) { e.target.closest(".item").classList.add("done"); setTimeout(render, 450); } else render();
+});
+listEl.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const it = state.items.find(i => i.id === b.closest(".item").dataset.id); if (!it) return;
+  if (b.dataset.act === "star") toggleStaple(it);
+  else if (b.dataset.act === "back") { it.later = false; save(); render(); toast(`${it.name} is back on this trip`); }
+  else openEdit(it);
+});
+
+/* ---------- Sheets ---------- */
+let sheetKind = null;
+const openSheet = (html, kind) => { panel.innerHTML = '<div class="grab"></div>' + html; sheet.hidden = false; sheetKind = kind; };
+const closeSheet = () => { sheet.hidden = true; panel.innerHTML = ""; sheetKind = null; };
+sheet.addEventListener("click", e => { if (e.target === sheet) { if (sheetKind === "checkin") finishCheckin(false); else closeSheet(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
+
+const openEdit = it => {
+  let sec = it.section, star = isStaple(it.key);
+  openSheet(`<h2>Edit item</h2><p class="sub">Change the wording, amount or aisle. I'll remember the aisle next time.</p>
+    <input class="field" id="editTxt" value="${esc((it.qty ? it.qty + " " : "") + it.name)}" aria-label="Item and amount">
+    <div class="secgrid" id="secgrid">${SECTIONS.filter(([id]) => id !== "other").map(([id, label, color]) => `<button class="secbtn" style="--c:${color}" data-sec="${id}" aria-pressed="${id === sec}"><i></i>${esc(label)}</button>`).join("")}</div>
+    <button class="togrow" id="starRow"><span>Weekly staple<small>Ask me about it whenever I start a new list</small></span><i class="sw${star ? " on" : ""}"></i></button>
+    ${it.checked ? "" : `<button class="btn wide" id="laterBtn">${it.later ? "Move back to this trip" : "Couldn't find it: save for next trip"}</button>`}
+    <div class="actions"><button class="btn danger" id="delBtn">Delete</button><button class="btn primary" id="saveBtn">Save</button></div>`, "edit");
+  $("secgrid").onclick = e => { const b = e.target.closest("[data-sec]"); if (!b) return; sec = b.dataset.sec; $("secgrid").querySelectorAll("[data-sec]").forEach(x => x.setAttribute("aria-pressed", x === b)); };
+  $("starRow").onclick = () => { star = !star; $("starRow").querySelector(".sw").classList.toggle("on", star); };
+  if ($("laterBtn")) $("laterBtn").onclick = () => { const before = snap(); it.later = !it.later; save(); closeSheet(); render(); toast(it.later ? `${it.name} moved to next trip` : `${it.name} is back on this trip`, before); };
+  $("delBtn").onclick = () => { const before = snap(); state.items = state.items.filter(i => i.id !== it.id); save(); closeSheet(); render(); toast(`Removed ${it.name}`, before); };
+  $("saveBtn").onclick = () => {
+    const before = snap(), p = parseItem($("editTxt").value || it.name);
+    const oldKey = it.key, wasStaple = isStaple(oldKey);
+    if (p.key) { it.key = p.key; it.name = p.name; it.qty = p.qty; }
+    if (sec !== it.section || sec !== categorize(it.key)) state.learned[it.key] = sec;
+    it.section = sec;
+    state.staples = state.staples.filter(s => s.key !== oldKey && s.key !== it.key);
+    if (star) { state.staples.push({ key: it.key, name: it.name, qty: it.qty || "", section: it.section }); if (!wasStaple && state.lastCheckinAt < state.listStartedAt) state.lastCheckinAt = Date.now(); }
+    save(); closeSheet(); render(); toast("Saved", before);
+  };
+};
+
+/* ---------- Staples check-in ---------- */
+const openStaples = auto => {
+  const st = [...state.staples].sort((a, b) => (SEC[a.section] || SEC.other).i - (SEC[b.section] || SEC.other).i);
+  const onList = k => state.items.some(i => i.key === k && !i.checked);
+  const body = st.length ? st.map(s => `<div class="row" style="--c:${(SEC[s.section] || SEC.other).color}" data-key="${esc(s.key)}">
+      <i class="dot"></i><div class="nm">${esc(s.name)}${s.qty ? `<small>${esc(s.qty)}</small>` : ""}</div>
+      ${onList(s.key) ? '<span class="onlist">On list</span>' : '<button class="need" aria-pressed="false">Need it</button>'}
+      <button class="unstar" aria-label="Stop asking about ${esc(s.name)}">×</button></div>`).join("")
+    : `<p class="sub">No staples yet. Tap the star next to anything you buy most weeks, and I'll ask about it whenever you start a new list.</p>`;
+  openSheet(`<h2>${auto ? "Need any of your staples?" : "Weekly staples"}</h2>
+    <p class="sub">${st.length ? "Tap what you need this time. The × stops me asking about an item." : ""}</p>
+    <div id="stList">${body}</div>
+    <div class="actions" style="margin-top:16px"><button class="btn" id="skipBtn">${auto ? "Not this time" : "Close"}</button><button class="btn primary" id="addSt" disabled>Add to list</button></div>`, "checkin");
+  const upd = () => { const n = panel.querySelectorAll('.need[aria-pressed=true]').length; $("addSt").disabled = !n; $("addSt").textContent = n ? `Add ${n} to list` : "Add to list"; };
+  $("stList").onclick = e => {
+    const row = e.target.closest(".row"); if (!row) return;
+    if (e.target.closest(".need")) { const b = e.target.closest(".need"); b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); b.textContent = b.getAttribute("aria-pressed") === "true" ? "Yes" : "Need it"; upd(); }
+    if (e.target.closest(".unstar")) { state.staples = state.staples.filter(s => s.key !== row.dataset.key); save(); row.remove(); render(); }
+  };
+  $("skipBtn").onclick = () => finishCheckin(false);
+  $("addSt").onclick = () => finishCheckin(true);
+};
+const finishCheckin = add => {
+  const keys = add ? [...panel.querySelectorAll('.need[aria-pressed=true]')].map(b => b.closest(".row").dataset.key) : [];
+  state.lastCheckinAt = Date.now(); save(); closeSheet();
+  if (keys.length) {
+    const before = snap();
+    for (const k of keys) {
+      const s = state.staples.find(x => x.key === k); if (!s) continue;
+      const ex = state.items.find(i => i.key === k);
+      if (ex) { ex.checked = false; ex.added = Date.now(); }
+      else state.items.push({ id: uid(), key: s.key, name: s.name, qty: s.qty, section: s.section, checked: false, added: Date.now() });
+    }
+    save(); render(); toast(`Added ${keys.length} staple${keys.length === 1 ? "" : "s"}`, before);
+  }
+};
+const maybeCheckin = () => {
+  if (!sheet.hidden || !state.staples.length) return;
+  const due = state.lastCheckinAt < state.listStartedAt || Date.now() - state.lastCheckinAt > 6 * DAY;
+  if (!due) return;
+  const missing = state.staples.some(s => !state.items.some(i => i.key === s.key && !i.checked));
+  if (missing) openStaples(true); else { state.lastCheckinAt = Date.now(); save(); }
+};
+$("staplesBtn").onclick = () => openStaples(false);
+$("vAll").onclick = () => { state.view = "all"; save(); render(); };
+$("vLeft").onclick = () => { state.view = "left"; save(); render(); };
+
+/* ---------- Menu ---------- */
+let wakeLock = null;
+const applyWake = async () => {
+  try {
+    if (state.wake && !document.hidden && "wakeLock" in navigator) { if (!wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } }
+    else if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { wakeLock = null; }
+};
+$("menuBtn").onclick = () => {
+  const checked = state.items.filter(i => i.checked).length, rolled = state.items.length - checked;
+  openSheet(`<h2>List options</h2><div class="menu">
+    <button class="mi" data-m="done"><span>Done shopping<small>${checked ? `Clears ${checked} checked item${checked === 1 ? "" : "s"}` : "Nothing checked yet"}${rolled ? `. ${rolled} item${rolled === 1 ? "" : "s"} you didn't get will roll forward to your next list` : ""}</small></span></button>
+    <button class="mi" data-m="clear"><span>Clear the whole list<small>Removes every item. Staples are kept.</small></span></button>
+    <button class="mi" data-m="wake"><span>Keep screen on while open<small>Handy in the store so the screen doesn't lock</small></span><i class="sw${state.wake ? " on" : ""}"></i></button>
+    <button class="mi" data-m="backup"><span>Back up<small>Save your list, staples and aisle choices to a file</small></span></button>
+    <button class="mi" data-m="restore"><span>Restore from backup<small>Load a backup file you saved earlier</small></span></button>
+    <button class="mi" data-m="tips"><span>Voice tips</span></button></div>`, "menu");
+  panel.querySelector(".menu").onclick = e => {
+    const m = e.target.closest("[data-m]")?.dataset.m; if (!m) return;
+    const before = snap();
+    if (m === "done") {
+      state.items = state.items.filter(i => !i.checked).map(i => Object.assign(i, { carried: true, later: false }));
+      state.listStartedAt = Date.now(); state.view = "all"; save(); closeSheet(); render();
+      toast(`New list started${rolled ? `, ${rolled} item${rolled === 1 ? "" : "s"} rolled forward` : ""}. I'll ask about staples next time you open the app.`, before);
+    }
+    if (m === "clear") { state.items = []; state.listStartedAt = Date.now(); save(); closeSheet(); render(); toast("List cleared", before); }
+    if (m === "wake") { state.wake = !state.wake; save(); e.target.closest("[data-m]").querySelector(".sw").classList.toggle("on", state.wake); applyWake(); }
+    if (m === "backup") {
+      try {
+        const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: "application/json" }));
+        a.download = `grocery-backup-${stamp}.json`; document.body.appendChild(a); a.click(); a.remove();
+        toast("Backup saved to your Downloads");
+      } catch (err) { toast("Couldn't save a backup here"); }
+      closeSheet();
+    }
+    if (m === "restore") { closeSheet(); $("restoreFile").click(); }
+    if (m === "tips") openSheet(`<h2>Voice tips</h2><ul class="tips">
+      <li>Pause or say "and" between items: "milk and eggs and bread".</li>
+      <li>Say amounts first: "two pounds ground beef", "a bag of apples".</li>
+      <li>If I split something that belongs together, like "chicken | noodle soup", tap the + between them before adding.</li>
+      <li>If something lands in Other, tap it and pick the aisle. I'll remember next time.</li>
+      <li>Couldn't find something? Tap it and choose "Couldn't find it". Anything you don't check off also rolls forward when you tap Done shopping.</li>
+      <li>No voice button? Use the microphone key on your keyboard instead.</li></ul>
+      <div class="actions" style="margin-top:16px"><button class="btn primary" id="okBtn">Got it</button></div>`, "tips"), $("okBtn").onclick = closeSheet;
+  };
+};
+$("restoreFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || !Array.isArray(d.items) || !Array.isArray(d.staples)) throw 0;
+    const before = snap(); state = Object.assign({ learned: {}, listStartedAt: Date.now(), lastCheckinAt: Date.now(), wake: false }, d); save(); render(); toast("Backup restored", before);
+  } catch (err) { toast("That file isn't a grocery backup"); }
+};
+
+/* ---------- Review tray for voice ---------- */
+let trayItems = [];
+const renderTray = () => {
+  if (!trayItems.length) { tray.hidden = true; return; }
+  tray.hidden = false;
+  tray.innerHTML = `<p class="lbl">Check how I split it. Tap + to join words that belong together, or tap the mic to add more.</p>
+    <div class="chips">${trayItems.map((t, i) => `<span class="chip">${esc(t)}<button data-x="${i}" aria-label="Remove ${esc(t)}">×</button></span>${i < trayItems.length - 1 ? `<button class="join" data-j="${i}" aria-label="Join with next">+</button>` : ""}`).join("")}</div>
+    <div class="trayBtns"><button class="btn" data-t="cancel">Cancel</button><button class="btn primary" data-t="add">Add ${trayItems.length} item${trayItems.length === 1 ? "" : "s"}</button></div>`;
+};
+tray.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || listening) return;
+  if (b.dataset.x) trayItems.splice(+b.dataset.x, 1);
+  else if (b.dataset.j) { const i = +b.dataset.j; trayItems.splice(i, 2, trayItems[i] + " " + trayItems[i + 1]); }
+  else if (b.dataset.t === "add") { addItems(trayItems); trayItems = []; }
+  else if (b.dataset.t === "cancel") trayItems = [];
+  renderTray();
+});
+const handleInput = (text, fromVoice) => {
+  const { plain, smart } = splitInput(text);
+  if (!plain.length) { renderTray(); return; }
+  if (fromVoice) { trayItems = [...trayItems, ...smart]; renderTray(); }
+  else if (smart.length > plain.length) { trayItems = [...trayItems, ...smart]; renderTray(); }
+  else { trayItems = []; renderTray(); addItems(plain); }
+};
+$("form").addEventListener("submit", e => { e.preventDefault(); const v = txt.value.trim(); if (!v) return; txt.value = ""; handleInput(v); });
+
+/* ---------- Voice ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, heard = "";
+const showHeard = t => { tray.hidden = false; tray.innerHTML = `<p class="lbl">Listening… I'll stop when you pause</p><p class="heard">${esc(t || "Go ahead, say your items")}</p>`; };
+const stopUI = () => { listening = false; mic.classList.remove("live"); mic.setAttribute("aria-label", "Speak your list"); };
+mic.onclick = () => {
+  if (listening && rec) { rec.stop(); return; }
+  if (!SR) { txt.focus(); toast("Voice isn't available here. Tap the microphone key on your keyboard instead."); return; }
+  try {
+    rec = new SR();
+    rec.lang = navigator.language || "en-US"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    heard = "";
+    rec.onresult = e => {
+      let fin = "", interim = "";
+      for (let i = 0; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += (fin ? ", " : "") + r[0].transcript.trim(); else interim += " " + r[0].transcript; }
+      heard = fin + (interim.trim() ? (fin ? ", " : "") + interim.trim() : "");
+      showHeard(heard);
+    };
+    rec.onerror = e => {
+      const m = { "not-allowed": "Microphone is blocked. Allow it for this site in Chrome's settings, then try again.", "service-not-allowed": "Microphone is blocked. Allow it for this site in Chrome's settings, then try again.", "no-speech": "I didn't catch anything. Tap the mic and try again.", "network": "Voice needs an internet connection. You can still type." }[e.error];
+      if (m) toast(m);
+    };
+    rec.onend = () => { stopUI(); const t = heard.trim(); heard = ""; if (t) handleInput(t, true); else renderTray(); };
+    rec.start(); listening = true; mic.classList.add("live"); mic.setAttribute("aria-label", "Stop listening"); showHeard("");
+  } catch (err) { stopUI(); renderTray(); txt.focus(); toast("Voice couldn't start. Tap the microphone key on your keyboard instead."); }
+};
+
+/* ---------- Layout + lifecycle ---------- */
+const barRO = new ResizeObserver(() => document.documentElement.style.setProperty("--barH", $("bar").offsetHeight + "px"));
+barRO.observe($("bar"));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { maybeCheckin(); applyWake(); } });
+
+const hadData = load();
+if (!hadData && window.GROCERY_DEMO) {
+  const now = Date.now();
+  ["2 lbs ground beef", "bananas", "a dozen eggs", "baby spinach", "greek yogurt", "frozen peas", "dish soap", "sourdough bread", "pasta sauce", "a bag of apples", "coffee"].forEach((t, n) => {
+    const p = parseItem(t); state.items.push({ id: uid(), key: p.key, name: p.name, qty: p.qty, section: categorize(p.key), checked: n === 2 || n === 7, added: now + n });
+  });
+  state.items.forEach(i => { if (i.key === "coffee") i.later = true; if (i.key === "pasta sauce") i.carried = true; });
+  state.staples = ["1 gallon milk", "a dozen eggs", "bananas", "coffee", "bread"].map(t => { const p = parseItem(t); return { key: p.key, name: p.name, qty: p.qty, section: categorize(p.key) }; });
+  state.lastCheckinAt = 0;
+}
+render(); applyWake();
+setTimeout(maybeCheckin, 400);
+if ("serviceWorker" in navigator && location.protocol === "https:" && !window.GROCERY_DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});
+window.__grocery = { splitInput, parseItem, categorize };
+}
+</script>

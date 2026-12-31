@@ -1,0 +1,9 @@
+# Build output (recreate with: python3 build.py)
+dist/
+preview/
+*.zip
+# Local files that should never be saved
+.env
+.env.*
+__pycache__/
+.DS_Store
